@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\caption{Robustness and OOD analysis (episodes 400--401, 80 users per condition; thresholds calibrated in-distribution and not re-tuned). Each cell: HO/h, HOF/h, outage [s/h], energy [J/h]; last column: closed-loop stay risk and relaxation miss rate of CR-LEO.}\label{tab:ood}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Condition & CHO & CHO-Rob & DNN-PHO & w/o RC & CR-LEO & CR-LEO+ & CR-LEO $\hat R_{\mathrm{st}}$ / miss\\
+\midrule
+in-distribution & 279/2.96/69/93 & 101/0.97/50/85 & 297/3.38/75/94 & 492/5.78/112/94 & 237/1.95/63/80 & 96/0.79/48/78 & 0.025 / 0.040\\
+faster LEO pass (450 km) & 273/1.95/58/90 & 101/1.12/43/83 & 288/2.33/63/91 & 361/3.23/82/86 & 207/1.54/50/77 & 90/0.79/41/77 & 0.028 / 0.059\\
+unseen topology & 232/3.08/66/89 & 87/0.68/51/83 & 258/3.19/72/91 & 418/6.04/106/87 & 198/2.36/60/74 & 83/0.60/50/74 & 0.024 / 0.040\\
+GNSS loss & 325/3.34/77/101 & 100/0.97/50/89 & 345/3.34/82/102 & 557/6.71/127/103 & 259/2.66/66/86 & 95/0.71/49/82 & 0.026 / 0.041\\
+measurement noise $\times$3 & 471/3.83/98/118 & 98/1.39/51/95 & 498/3.86/105/119 & 651/6.53/140/115 & 342/2.92/78/98 & 93/1.20/49/89 & 0.025 / 0.041\\
+\bottomrule
+\end{tabular}}
+\end{table*}

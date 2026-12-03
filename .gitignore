@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+results/cal.npz
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.pdf
+!paper/figs/*.pdf
+.DS_Store

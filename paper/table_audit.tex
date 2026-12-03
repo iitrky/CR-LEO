@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Guarantee audit: closed-loop selective stay risk and relaxation miss rate [\%] against their budgets. $^{\dagger}$ marks a value above budget. The proactive-HO rule was never certified, so its risk is not applicable.}\label{tab:audit}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{llcccc}
+\toprule
+Setting & Episodes & $\hat R_{\mathrm{st}}$ & budget & $\hat R_{\mathrm{rx}}$ & budget\\
+\midrule
+CR-LEO, in-distribution & 300--303 & 2.01$^{\dagger}$ & 2 & 4.82 & 5\\
+CR-LEO+, in-distribution & 300--303 & 2.05$^{\dagger}$ & 2 & 0.06 & 5\\
+CR-LEO seed 1 & 300--303 & 2.02$^{\dagger}$ & 2 & 5.05$^{\dagger}$ & 5\\
+CR-LEO seed 2 & 300--303 & 1.99 & 2 & 4.30 & 5\\
+w/o temporal attention & 300--303 & 2.01$^{\dagger}$ & 2 & 4.93 & 5\\
+w/o ephemeris features & 300--303 & 1.95 & 2 & 4.87 & 5\\
+w/o imminence head & 300--303 & 1.95 & 2 & 5.90$^{\dagger}$ & 5\\
+$\alpha_{\mathrm{st}}=0.01$ & 300--303 & 1.15$^{\dagger}$ & 1 & 4.88 & 5\\
+$\alpha_{\mathrm{st}}=0.05$ & 300--303 & 2.89 & 5 & 4.36 & 5\\
+\midrule
+CR-LEO, in-distribution & 400--401 & 2.52$^{\dagger}$ & 2 & 4.00 & 5\\
+CR-LEO, faster LEO pass (450 km) & 400--401 & 2.76$^{\dagger}$ & 2 & 5.87$^{\dagger}$ & 5\\
+CR-LEO, unseen topology & 400--401 & 2.40$^{\dagger}$ & 2 & 3.99 & 5\\
+CR-LEO, GNSS loss & 400--401 & 2.56$^{\dagger}$ & 2 & 4.12 & 5\\
+CR-LEO, measurement noise $\times$3 & 400--401 & 2.53$^{\dagger}$ & 2 & 4.07 & 5\\
+\bottomrule
+\end{tabular}}
+\end{table}

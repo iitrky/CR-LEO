@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering
+\caption{Ablation and risk-budget sensitivity (test episodes 300--303, 160 users, the same set as Table~\\ref{tab:main}). $\Delta$ is relative to CHO.}\label{tab:ablation}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{lccccccc}
+\toprule
+Variant & HO/h & HOF/h & Outage & Energy & $\Delta$HO & $\Delta E$ & $\hat R_{\mathrm{st}}$ / miss\\
+\midrule
+CHO & 281.3 & 2.25 & 62.2 & 89.0 & -- & -- & -- / --\\
+CR-LEO (full) & 242.4 & 1.74 & 56.7 & 76.3 & -13.9\% & -14.3\% & 0.020 / 0.048\\
+w/o risk control ($\lambda$=0.5) & 500.2 & 5.27 & 108.5 & 90.2 & +77.8\% & +1.4\% & 0.021 / 0.034\\
+w/o temperature scaling & 240.0 & 1.73 & 56.5 & 76.3 & -14.7\% & -14.2\% & 0.020 / 0.052\\
+w/o proactive HO & 242.4 & 1.74 & 56.7 & 76.3 & -13.9\% & -14.3\% & 0.020 / 0.048\\
+w/o stay blocking & 280.1 & 2.25 & 62.1 & 77.4 & -0.5\% & -13.0\% & -- / 0.058\\
+w/o relaxation & 243.2 & 1.78 & 56.9 & 87.7 & -13.6\% & -1.5\% & 0.020 / 0.000\\
+A3 fallback instead of CHO & 237.8 & 5.91 & 62.1 & 68.5 & -15.5\% & -23.0\% & 0.020 / 0.048\\
+w/o imminence head & 246.8 & 1.80 & 57.5 & 79.9 & -12.3\% & -10.3\% & 0.020 / 0.059\\
+w/o temporal attention & 242.7 & 1.78 & 56.9 & 76.4 & -13.7\% & -14.2\% & 0.020 / 0.049\\
+w/o ephemeris features & 259.0 & 1.80 & 58.9 & 77.5 & -7.9\% & -13.0\% & 0.019 / 0.049\\
+CR-LEO seed 1 & 243.2 & 1.78 & 57.0 & 76.5 & -13.5\% & -14.1\% & 0.020 / 0.051\\
+CR-LEO seed 2 & 243.3 & 1.76 & 56.7 & 76.4 & -13.5\% & -14.1\% & 0.020 / 0.043\\
+risk budget $\alpha_{\mathrm{st}}$=0.01, $\alpha_{\mathrm{HO}}$=0.1 & 269.3 & 2.16 & 60.6 & 77.2 & -4.3\% & -13.3\% & 0.012 / 0.049\\
+risk budget $\alpha_{\mathrm{st}}$=0.05, $\alpha_{\mathrm{HO}}$=0.1 & 190.3 & 1.29 & 51.1 & 74.9 & -32.4\% & -15.8\% & 0.029 / 0.044\\
+risk budget $\alpha_{\mathrm{st}}$=0.02, $\alpha_{\mathrm{HO}}$=0.25 & 242.4 & 1.74 & 56.8 & 76.3 & -13.8\% & -14.3\% & 0.020 / 0.051\\
+\bottomrule
+\end{tabular}
+\end{table*}

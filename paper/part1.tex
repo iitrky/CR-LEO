@@ -1,0 +1,331 @@
+\section{Introduction}\label{sec:intro}
+
+\IEEEPARstart{S}{ixth-generation} (6G) systems are expected to treat satellites as a native access layer, so that a user equipment (UE) can move between low Earth orbit (LEO) beams and terrestrial gNBs without the user noticing \cite{K1,K2,K3}. 3GPP Release~17 defines the NR non-terrestrial network (NTN) air interface, and later releases extend mobility and power saving to moving satellite cells \cite{K4,K5}. Coastal and offshore users are a natural first market, since vessels and ocean-monitoring platforms spend part of their time inside terrestrial coverage and part of it beyond the radio horizon \cite{K6,K7,S3}.
+
+Mobility is the weak point. A LEO satellite at 600~km gives a ground UE a useful pass of only tens of seconds per beam, the signal difference between beam centre and edge is small, the delay is an order of magnitude larger than on the ground, and the Doppler shift changes sign during each pass \cite{K8,K9,K25}. Event-A3 handover (HO) either reacts late, which causes handover failures (HOFs), or reacts to every shadowing dip, which causes ping-pong. Conditional handover (CHO) and its distance- or location-based NTN variants prepare targets in advance \cite{K8,K10}, but execution is still a fixed threshold on noisy measurements.
+
+Learning-based HO has been studied intensively, through deep reinforcement learning for satellite selection \cite{K11,K12,K13,K14,K15,K16} and supervised next-cell prediction \cite{K17,K18,K19,K20,K21}. These methods act on raw softmax scores or Q-values. Such scores are not calibrated, so an operator cannot state the risk that a learned policy adds to a 3GPP baseline. They also ignore what the UE pays to be ready to hand over, although measurement and signalling energy matter for integrated networks \cite{K22,K23,K24}. Conformal prediction and Learn-then-Test (LTT) provide distribution-free error bounds for any score \cite{K26,K27,K28,K29} and have been used for wireless inference tasks \cite{K30}, but not for HO, where a certified decision changes the data used to certify it.
+
+This paper proposes CR-LEO, a conformal risk-controlled predictive handover scheme for LEO--terrestrial switching. Its contributions are:
+\begin{enumerate}
+\item an open LEO--terrestrial sandbox that combines ephemeris geometry, delay, Doppler, elevation-dependent LOS and shadowing, beam scalloping, two-ray sea propagation, rural macro propagation on land, L3 filtering, A3, CHO, RLF/HOF timers and a measurement--signalling--uplink energy model;
+\item a two-head temporal attention predictor (7.1~k parameters, 72~k operations per decision) on a rank-based candidate list that transfers across topologies; Head~1 predicts the next serving rank and Head~2 whether a HO will be needed within 30~s;
+\item a calibrated safety wrapper around CHO in which LTT releases HO and stay decisions only when a selective-error budget is met, a Mondrian conformal threshold targets the miss rate of measurement relaxation, and every undecided epoch falls back to CHO. Because handover data are dependent and policy-driven, the thresholds are re-tested on on-policy data with user-clustered $p$-values; the resulting control is asymptotic, not finite-sample, and we audit it empirically in every experiment;
+\item an evaluation against ten reference schemes on 160 test users, with full ablation, risk-budget sensitivity and four out-of-distribution (OOD) tests: faster passes, unseen topology, GNSS loss and three-fold measurement noise.
+\end{enumerate}
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:system} formulates the problem, Section~\ref{sec:method} presents CR-LEO, Sections~\ref{sec:setup}--\ref{sec:ablation} report the experiments, and Sections~\ref{sec:discussion}--\ref{sec:conclusion} discuss and conclude.
+
+\section{Related work}\label{sec:related}
+
+\paragraph{NTN integration and LEO mobility.}
+Surveys of 6G NTNs agree that mobility management is one of the main open issues for direct-to-device LEO access \cite{K1,K2,K3}. The 3GPP NTN work summarised in \cite{K4,K5} adds timing-advance and Doppler pre-compensation based on GNSS and broadcast ephemeris, plus time- and location-based CHO conditions. Juan et al. \cite{K8} evaluated measurement-, time- and location-based HO for Earth-moving LEO cells at system level and showed that RSRP-based A3 suffers from the flat RSRP profile across a beam. Wang et al. \cite{K9} optimised CHO target selection for service continuity, and Lee and Kim \cite{K10} replaced the RSRP trigger with a geodesic-distance condition. Youm and Kim \cite{K25} reduced the physical-layer part of each HO by predicting Doppler before the switch, and Konduri et al. \cite{S5} used physics-informed deep learning to compensate time-varying atmospheric impairments on terahertz satellite links, which shows that learned models can track fast-changing satellite channels. These works improve the HO trigger but do not quantify how often a learned or geometric trigger is wrong, and they consider satellite-to-satellite HO only. The maritime surveys \cite{K6,K7} motivate hybrid satellite--terrestrial service for vessels but do not design the switching rule.
+
+\paragraph{Learning-based satellite handover.}
+Reinforcement learning dominates recent LEO HO work. Liu et al. \cite{K11} proposed multi-agent hysteretic deep Q-learning for mega-constellations under changing propagation, Lee et al. \cite{K12} learned a HO protocol that skips the measurement report to cut access delay, Badini et al. \cite{K13} added traffic profiles to a user-centric deep Q-network, Yang et al. \cite{K14} used fingerprints to stabilise decentralised multi-agent training, Zhao et al. \cite{K15} separated the questions of when and where to hand over in a hierarchical agent, and Lee et al. \cite{K16} balanced HO count and throughput with multi-agent deep Q-networks. Beyond HO, graph reinforcement learning has been combined with metaheuristic search for intelligent beamforming in 6G networks \cite{S6}. The reported gains are large in the authors' simulators, but each method executes the arg-max action of a value function. None of them gives a bound on the rate of harmful actions, none considers measurement energy, and none treats the switch between a satellite and a terrestrial gNB as a different event from an inter-satellite HO.
+
+\paragraph{Predictive handover in terrestrial and heterogeneous networks.}
+Lee et al. \cite{K17} predicted CHO targets in millimetre-wave networks with a deep network, and the survey by Mollel et al. \cite{K18} lists dozens of supervised and reinforcement-learning HO schemes. Within the target journal family, Hassan \cite{K19} combined deep hybrid learning with HO decisions for 5G, Wani et al. \cite{K20} optimised several HO objectives with swarm intelligence, and Alkhrijah et al. \cite{K21} used an attention-equipped recurrent network for access in integrated terrestrial and non-terrestrial networks. These studies confirm that learned models predict mobility events well, yet they deploy the predictor with a fixed decision threshold and no stated error rate. Our baselines DNN-PHO and HGB-PHO represent this class.
+
+\paragraph{Energy in integrated networks.}
+Peng et al. \cite{K22} optimised energy efficiency of uplink offloading between satellite and terrestrial links, Ali et al. \cite{K23} saved UE power by classifying traffic and using UE assistance information, and Liu et al. \cite{K24} designed discontinuous reception for beam-hopping satellites. Release-16 radio resource management (RRM) relaxation lets a UE measure neighbours less often when it is static or far from the cell edge. In all these schemes the relaxation criterion is a fixed RSRP rule; it is not linked to a predicted HO and it has no bound on how often it delays a needed HO.
+
+\paragraph{Distribution-free risk control.}
+Split conformal prediction gives finite-sample coverage under exchangeability \cite{K28,K29,K27}, and LTT generalises it to the control of any bounded risk by multiple testing over a grid of thresholds \cite{K26}. Mondrian (class-conditional) conformal prediction gives the same guarantee within each class \cite{K28}. Cohen et al. \cite{K30} showed how to calibrate wireless AI models with conformal sets. To our knowledge, no prior work applies LTT to closed-loop HO decisions, couples it with conformal measurement relaxation, or addresses the feedback between the certified decision and the data used to certify it.
+
+\paragraph{Parameter tuning and mobility robustness.}
+A large part of the practical HO literature does not learn a new policy at all. It tunes the offset, TTT and cell-individual offsets of the standard events, either offline or through mobility robustness optimisation \cite{K18,K20}. Our results show that this tuning is a strong baseline: a conservative CHO setting removes most ping-pong in the sandbox. Any learned scheme must therefore be compared with a tuned rule, not only with default parameters, and it should be able to sit on top of whatever setting the operator has chosen. Few learned HO studies report such a comparison \cite{K11,K15,K16}.
+
+\paragraph{Temporal models for mobility prediction.}
+Recurrent and attention models are the usual choice for turning a measurement history into a HO decision \cite{K17,K19,K21}. They capture trends such as a rising satellite or a fading terrestrial link, but they are trained on data collected under the existing HO policy. Once the learned policy acts, the UE spends more time on some nodes and measures others less often, so the input distribution shifts. This feedback is well known in reinforcement learning, but supervised predictive-HO studies usually evaluate open-loop accuracy only, and a high accuracy does not show that closed-loop decisions are safe.
+
+\paragraph{Research gap.}
+From this review, no existing HO scheme combines (i) LEO--terrestrial switching with an explicit UE energy model, (ii) a learned predictor whose decisions carry a stated, testable error rate, (iii) a relaxation rule with a bounded miss probability, and (iv) a calibration procedure that accounts for dependence within trajectories and for the feedback of the policy on its own data.
+
+Table~\ref{tab:positioning} positions CR-LEO against representative work. The novelty is not the attention predictor, which is deliberately small, but the decision layer: calibrated, testable risk statements on HO and stay decisions, a miss-rate-targeted rule for measurement relaxation, on-policy clustered calibration with an explicit empirical audit, and a fallback to 3GPP CHO.
+
+\begin{table*}[t]
+\centering
+\caption{Positioning of CR-LEO against representative handover studies (\checkmark: addressed; $\circ$: partly; --: not addressed)}\label{tab:positioning}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{lcccccc}
+\toprule
+Work & LEO--TN switch & Learned predictor & Calibrated / risk bound & Energy model & 3GPP fallback & OOD tests\\
+\midrule
+Juan et al. \cite{K8} & -- & -- & -- & -- & \checkmark & $\circ$\\
+Wang et al. \cite{K9} & -- & -- & -- & -- & \checkmark & --\\
+Lee and Kim \cite{K10} & -- & -- & -- & -- & \checkmark & --\\
+Liu et al. \cite{K11} & -- & \checkmark & -- & -- & -- & $\circ$\\
+Lee et al. \cite{K12} & -- & \checkmark & -- & -- & -- & --\\
+Zhao et al. \cite{K15} & -- & \checkmark & -- & -- & -- & --\\
+Lee et al. \cite{K17} & -- & \checkmark & -- & -- & \checkmark & --\\
+Peng et al. \cite{K22} & \checkmark & -- & -- & \checkmark & -- & --\\
+Cohen et al. \cite{K30} & -- & \checkmark & \checkmark & -- & -- & --\\
+\textbf{CR-LEO (this work)} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Problem formulation and motivation for selective prediction}\label{sec:system}
+
+\subsection{Problem statements and research gap}
+The study is driven by four problem statements.
+\begin{itemize}
+\item[P1] In a coastal LEO--terrestrial deployment the best serving node changes often, and a large share of A3/CHO executions are not needed: in our sandbox, 46\% of CHO executions happen while no candidate is better than the serving node by 3~dB over the next 10~s and the serving node is not about to fail.
+\item[P2] A learned predictor could suppress these executions, but a wrong ``stay'' leads to outage. Without a calibrated bound, an operator cannot accept the predictor in place of a standardised rule.
+\item[P3] Neighbour and inter-layer measurements dominate the UE radio energy of a dual-layer terminal, yet standard relaxation rules ignore how soon a HO will be needed.
+\item[P4] Any guarantee obtained offline is computed on data produced by the legacy policy. Once the learned policy is deployed, it changes which node serves the UE and how often it measures, so the offline guarantee may not hold in closed loop.
+\end{itemize}
+The resulting research gap is a HO decision layer that (i) uses a learned predictor only where its error has been tested against an explicit budget, (ii) links measurement relaxation to the predicted HO with a bounded miss rate, (iii) keeps 3GPP CHO as a fallback, and (iv) checks its risk control under the feedback created by its own decisions.
+
+\subsection{Network geometry and LEO ephemeris}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/fig1_system.pdf}
+\caption{System model. (a) Top view of the coastal LEO--terrestrial sandbox: coastal and inland gNBs, vessel and vehicle trajectories and LEO sub-satellite tracks. (b) Side view of the geometry used by the predictor: elevation $\varepsilon_s(t)$, slant range $d_s(t)$, delay and Doppler of a setting and a rising satellite.}\label{fig:system}
+\end{figure*}
+We consider a coastal region of $200\times100$~km described in a local tangent frame (Fig.~\ref{fig:system}a). The coastline is $y_c(x)=A_c\sin(2\pi x/\Lambda_c)$; land lies at $y<y_c(x)$ and sea at $y>y_c(x)$. A set $\mathcal{G}$ of terrestrial gNBs is placed along the coast and on an inland row. A set $\mathcal{S}$ of LEO satellites at altitude $h$ moves on straight ground tracks with heading $\psi$ in planes separated by $D_p$ and with in-plane spacing $D_s$. With $R_E$ the Earth radius and $\mu$ the gravitational parameter, the orbital and ground speeds are
+\begin{equation}
+v_{o}=\sqrt{\mu/(R_E+h)},\qquad v_g=v_o\,\frac{R_E}{R_E+h}. \label{eq:speed}
+\end{equation}
+Let $a_u(t)$ and $b_u(t)$ be the along-track and cross-track coordinates of UE $u$, and $s_j(t)=s_j(0)+v_g t$ and $c_j$ those of the sub-satellite point of satellite $j$. The ground distance and the Earth central angle are
+\begin{equation}
+\begin{aligned}
+g_{u,j}(t)&=\sqrt{\big(s_j(t)-a_u(t)\big)^2+\big(c_j-b_u(t)\big)^2},\\
+\theta_{u,j}(t)&=g_{u,j}(t)/R_E.
+\end{aligned} \label{eq:ground}
+\end{equation}
+The slant range and the elevation angle follow from spherical geometry (Fig.~\ref{fig:system}b):
+\begin{align}
+d_{u,j}(t)&=\sqrt{R_E^2+(R_E+h)^2-2R_E(R_E+h)\cos\theta_{u,j}(t)}, \label{eq:slant}\\
+\varepsilon_{u,j}(t)&=\operatorname{atan2}\!\Big(\cos\theta_{u,j}(t)-\tfrac{R_E}{R_E+h},\;\sin\theta_{u,j}(t)\Big). \label{eq:elev}
+\end{align}
+The one-way service-link delay, the Doppler shift at carrier $f_c$ and the time to closest approach are
+\begin{equation}
+\tau_{u,j}=\frac{d_{u,j}}{c},\qquad f_{D,u,j}=-\frac{\dot d_{u,j}}{c}f_c,\qquad t^{\mathrm{ca}}_{u,j}=\frac{a_u-s_j(t)}{v_g}. \label{eq:doppler}
+\end{equation}
+A satellite is a valid candidate only when $\varepsilon_{u,j}\geq\varepsilon_{\min}$. The quantities in \eqref{eq:slant}--\eqref{eq:doppler} are computable at the UE from broadcast ephemeris and its own GNSS position; they form the ``ephemeris geometry'' features of the predictor.
+
+\subsection{Satellite link model}
+The received power per resource element (RE) from satellite $j$ is
+\begin{equation}
+\begin{aligned}
+P^{\mathrm{s}}_{u,j}={}&\mathrm{EIRP}_{\mathrm{RE}}-L_{\mathrm{fs}}(d_{u,j},f_c^{\mathrm{s}})-L^{\mathrm{b}}_{u,j}-L^{\mathrm{sc}}_{u,j}\\
+&-L_{\mathrm{atm}}+\sigma_{\mathrm{s}}(\varepsilon)X^{\mathrm{s}}_{u,j}-\mathbb{1}^{\mathrm{nlos}}_{u,j}\,C_{\mathrm{L}},
+\end{aligned} \label{eq:psat}
+\end{equation}
+with free-space loss
+\begin{equation}
+L_{\mathrm{fs}}(d,f)=20\log_{10}d+20\log_{10}f-147.55~\text{dB}, \label{eq:fspl}
+\end{equation}
+($d$ in metres, $f$ in Hz). Moving beams of diameter $D_b$ produce a periodic scalloping loss
+\begin{equation}
+L^{\mathrm{b}}_{u,j}=1.5\big[\sin^2(\pi\Delta a_{u,j}/D_b)+\sin^2(\pi\Delta c_{u,j}/D_b)\big]~\text{dB}, \label{eq:beam}
+\end{equation}
+where $(\Delta a,\Delta c)$ is the UE offset from the sub-satellite point, and a scan loss $L^{\mathrm{sc}}=3(\eta/60^\circ)^2$~dB grows with the nadir angle $\eta$. Shadowing $X^{\mathrm{s}}$ is a unit-variance AR(1) process scaled by the elevation-dependent standard deviation $\sigma_{\mathrm{s}}(\varepsilon)$ of 3GPP TR~38.811. For land UEs a latent AR(1) process $\xi_{u,j}$ decides blockage:
+\begin{equation}
+\mathbb{1}^{\mathrm{nlos}}_{u,j}(t)=\mathbb{1}\big\{\Phi(\xi_{u,j}(t))>P_{\mathrm{LOS}}(\varepsilon_{u,j}(t))\big\}, \label{eq:los}
+\end{equation}
+where $\Phi$ is the standard normal CDF and $P_{\mathrm{LOS}}(\varepsilon)$ the rural LOS probability of TR~38.811; NLOS adds a clutter loss $C_{\mathrm{L}}$. Sea UEs are always in LOS.
+
+\subsection{Terrestrial link model}
+Coastal masts of height $h_t$ serve vessels with antenna height $h_r$ over a reflecting sea. The path loss uses the two-ray model with reflection coefficient $\Gamma$ and a diffraction penalty beyond the radio horizon:
+\begin{align}
+L^{\mathrm{sea}}(d)&=L_{\mathrm{fs}}(d,f_c^{\mathrm{t}})-20\log_{10}\big|1+\Gamma e^{\,j\Delta\phi}\big|+\beta_h\,(d-d_h)^+, \label{eq:tworay}\\
+\Delta\phi&=\frac{4\pi h_t h_r}{\lambda d},\qquad d_h=4.12\big(\sqrt{h_t}+\sqrt{h_r}\big)~\text{km}. \label{eq:horizon}
+\end{align}
+Land UEs use the 3GPP TR~38.901 rural macro (RMa) NLOS model. Shadowing on both media follows the Gudmundson AR(1) recursion
+\begin{equation}
+X_{t+1}=\rho X_t+\sqrt{1-\rho^2}\,w_t,\qquad \rho=e^{-v_u\Delta t/d_{\mathrm{cor}}},\quad w_t\sim\mathcal{N}(0,1), \label{eq:ar1}
+\end{equation}
+with $\sigma=4$~dB, $d_{\mathrm{cor}}=200$~m at sea and $\sigma=8$~dB, $d_{\mathrm{cor}}=120$~m on land.
+
+\subsection{SINR, measurement and handover procedures}
+The terrestrial and satellite layers use different carriers, so interference is intra-layer. With noise power $N_0$ per RE, cell load $\ell_m$ and sector isolation factor $\eta_s$,
+\begin{equation}
+\begin{aligned}
+\gamma_{u,n}&=\frac{P_{u,n}}{N_0+I_{u,n}},\qquad I^{\mathrm{t}}_{u,n}=\eta_s\!\!\sum_{m\in\mathcal{G}\setminus n}\!\!\ell_m P_{u,m},\\
+I^{\mathrm{s}}_{u,n}&=\frac{\kappa_{\mathrm{is}}}{3}\sum_{m\in\mathcal{S}\setminus n}P_{u,m}+P_{u,n}10^{-(14-L^{\mathrm{b}}_{u,n})/10}.
+\end{aligned} \label{eq:sinr}
+\end{equation}
+Every $T_m=200$~ms the UE takes a layer-1 sample $M_{u,n}[k]=\gamma_{u,n}+\tfrac12\zeta_{u,n}+\nu_{u,n}$, where $\zeta$ is residual fast fading (halved by averaging four SSB bursts) and $\nu\sim\mathcal{N}(0,\sigma_m^2)$ is measurement error. The layer-3 filter of TS~38.331 is
+\begin{equation}
+F_{u,n}[k]=(1-a)F_{u,n}[k-1]+a\,M_{u,n}[k],\qquad a=2^{-k_f/4}, \label{eq:l3}
+\end{equation}
+with $k_f=4$. Under measurement relaxation neighbours are sampled every $\kappa T_m$. A3 and CHO execution use
+\begin{equation}
+F_{u,n}[k]>F_{u,s}[k]+O_{\mathrm{off}}\quad\text{for all }k\text{ in a window of length }T_{\mathrm{TTT}}. \label{eq:a3}
+\end{equation}
+CHO prepares up to two targets as soon as $F_{u,n}>F_{u,s}$ and executes without a command when \eqref{eq:a3} holds for a prepared target. A non-CHO HO needs a command over the serving link after a preparation delay (100~ms terrestrial, 200~ms satellite); the HO interrupts data for 100~ms towards a gNB and 200~ms towards a satellite. RLF is declared when the instantaneous SINR stays below $Q_{\mathrm{out}}=-8$~dB for $T_{310}=1$~s. A HOF is counted when (i) the command cannot be delivered because the serving SINR is below $Q_{\mathrm{out}}$ (too late), (ii) random access to the target fails, or (iii) an RLF occurs within 1~s of a completed HO (too early or wrong cell). A ping-pong is a return to the previous node within $T_{\mathrm{pp}}=5$~s. Re-establishment takes 1~s, plus 1~s if the new node is a satellite.
+
+\subsection{UE energy model}
+The radio energy of UE $u$ over a horizon $\mathcal{T}$ is split into measurement, signalling and uplink parts:
+\begin{align}
+E_u&=E^{\mathrm{meas}}_u+E^{\mathrm{sig}}_u+E^{\mathrm{ul}}_u, \label{eq:energy}\\
+E^{\mathrm{meas}}_u&=\sum_{k\in\mathcal{K}_u}\big(e_{\mathrm{intra}}+e_{\mathrm{inter}}\big), \label{eq:emeas}\\
+E^{\mathrm{sig}}_u&=\sum_{\mathrm{HO}}\big(e_{\mathrm{MR}}(\ell_s)+e_{\mathrm{HO}}(\ell_n)\big)+e_{\mathrm{prep}}N^{\mathrm{prep}}_u+e_{\mathrm{re}}N^{\mathrm{re}}_u, \label{eq:esig}\\
+E^{\mathrm{ul}}_u&=\sum_t P_{\mathrm{ul}}(\ell_s)\min\!\Big\{1,\frac{R_{\mathrm{ul}}}{B_{\mathrm{ul}}(\ell_s)\log_2\!\big(1+\gamma^{\mathrm{ul}}_{u,s}(t)\big)}\Big\}\Delta t, \label{eq:eul}
+\end{align}
+where $\mathcal{K}_u$ are the neighbour-measurement occasions, $\ell_s,\ell_n\in\{\mathrm{sat},\mathrm{ter}\}$ the layers of the source and target, $e_{\mathrm{inter}}$ the cost of an inter-layer gap measurement, $N^{\mathrm{prep}}$ the number of prepared CHO targets and $N^{\mathrm{re}}$ the number of re-establishments. The uplink SINR is approximated as $\gamma^{\mathrm{ul}}=\gamma-3$~dB. The values are listed in Table~\ref{tab:params}; they are modelling assumptions in the range of 3GPP UE power studies, and all energies are reported per part so that a reader can re-weight them.
+
+\subsection{Decision problem and labels}
+Decisions are taken every epoch $t$ of $\Delta=1$~s. The UE forms a rank-based candidate list $\mathcal{C}_t=(c_0,c_1,c_2,c_3)$, where $c_0$ is the serving node and $c_1,c_2,c_3$ are the three strongest eligible neighbours by filtered SINR. Let $\bar\gamma_{n}(t)$ be the mean large-scale SINR of node $n$ over $(t,t+10]$~s and $\check\gamma_{n}(t)$ its minimum over $(t,t+3]$~s. The label of Head~1 is
+\begin{equation}
+y_t=\begin{cases}\arg\max_{k\in\{1,2,3\}}\bar\gamma_{c_k}(t), & \text{if } G_t,\\ 0, & \text{otherwise,}\end{cases} \label{eq:label}
+\end{equation}
+where $G_t$ holds if $\max_k\bar\gamma_{c_k}>\bar\gamma_{c_0}+3$~dB, or if $m_t=1$ and $\max_k\bar\gamma_{c_k}>\bar\gamma_{c_0}$, and $m_t=\mathbb{1}\{\check\gamma_{c_0}(t)<Q_{\mathrm{out}}+2~\text{dB}\}$ marks a serving node that is about to fail. The imminence label of Head~2 marks that a HO will be \emph{needed} within 30~s, i.e.\ that the serving link will approach failure: $z_t=\mathbb{1}\{\exists\,t'\in[t,t+30]:m_{t'}=1\}$. A HO that is merely beneficial ($y_t\neq0$ without $m_t$) does not make relaxation unsafe, because the serving link remains usable. For risk control we use operational error definitions: a HO to rank $k$ is wrong if the target is worse on the 10-s mean or fails within 3~s,
+\begin{equation}
+e^{\mathrm{HO}}_t(k)=\mathbb{1}\big\{\bar\gamma_{c_k}(t)<\bar\gamma_{c_0}(t)\ \vee\ \check\gamma_{c_k}(t)<Q_{\mathrm{out}}+2\big\}, \label{eq:eho}
+\end{equation}
+and a stay is wrong if the serving node is about to fail, $e^{\mathrm{st}}_t=m_t$; a relaxation is a miss if $z_t=1$.
+
+The design problem is to choose a policy $\pi$ that minimises the expected HO rate, outage time and UE energy,
+\begin{equation}
+\min_{\pi}\ \mathbb{E}_\pi\big[N_{\mathrm{HO}},\,T_{\mathrm{out}},\,E_u\big] \label{eq:obj}
+\end{equation}
+(in the Pareto sense), subject to selective-risk constraints that hold with probability at least $1-\delta$ over the calibration data,
+\begin{align}
+R_{\mathrm{HO}}(\pi)&=\mathbb{P}\big(e^{\mathrm{HO}}_t=1\mid \text{proactive HO at }t\big)\leq\alpha_{\mathrm{HO}}, \label{eq:cho}\\
+R_{\mathrm{st}}(\pi)&=\mathbb{P}\big(e^{\mathrm{st}}_t=1\mid \text{certified stay at }t\big)\leq\alpha_{\mathrm{st}}, \label{eq:cst}\\
+R_{\mathrm{rx}}(\pi)&=\mathbb{P}\big(\text{relaxed at }t\mid z_t=1\big)\leq\delta_r. \label{eq:crx}
+\end{align}
+We use $\alpha_{\mathrm{HO}}=0.10$, $\alpha_{\mathrm{st}}=0.02$, $\delta_r=0.05$ and $\delta=0.05$. The stay budget is the tighter one because a wrong stay leads directly to outage, while a wrong proactive HO can still be recovered by CHO. Selective prediction is the natural formulation: the predictor is allowed to abstain, and abstention costs nothing in safety because the UE then runs the standard CHO it would run anyway. The main symbols are collected in Table~\ref{tab:symbols}.
+
+\begin{table*}[t]
+\centering
+\caption{Main symbols}\label{tab:symbols}
+\footnotesize
+\resizebox{\linewidth}{!}{\begin{tabular}{ll|ll}
+\toprule
+Symbol & Meaning & Symbol & Meaning\\
+\midrule
+$h, v_g$ & LEO altitude, ground speed & $\mathcal{C}_t$ & rank-based candidate list\\
+$d_{u,j},\varepsilon_{u,j}$ & slant range, elevation & $\mathbf{X}_t$ & input window ($16\times39$)\\
+$\tau_{u,j}, f_D$ & delay, Doppler shift & $\hat p_t(k)$ & Head-1 probability of rank $k$\\
+$t^{\mathrm{ca}}$ & time to closest approach & $q_t$ & Head-2 imminence probability\\
+$L^{\mathrm{b}}, L^{\mathrm{sc}}$ & beam scalloping, scan loss & $y_t, z_t$ & next-rank and imminence labels\\
+$P_{\mathrm{LOS}}(\varepsilon)$ & LOS probability & $m_t$ & serving about to fail\\
+$\Gamma, d_h$ & sea reflection, radio horizon & $T, T_z$ & temperatures\\
+$\gamma_{u,n}$ & SINR & $\lambda_{\mathrm{HO}},\lambda_{\mathrm{st}}$ & LTT thresholds\\
+$F_{u,n}$ & L3-filtered SINR & $\tau_r$ & Mondrian relaxation threshold\\
+$O_{\mathrm{off}},T_{\mathrm{TTT}}$ & A3/CHO offset, TTT & $\alpha_{\mathrm{HO}},\alpha_{\mathrm{st}}$ & selective-risk budgets\\
+$T_m,\kappa$ & measurement period, relaxation factor & $\delta,\delta_r$ & LTT error level, miss budget\\
+$Q_{\mathrm{out}}$ & RLF threshold & $G$ & number of calibration users\\
+$E^{\mathrm{meas}},E^{\mathrm{sig}},E^{\mathrm{ul}}$ & energy parts & $D_g(\lambda)$ & user-level risk statistic\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Proposed CR-LEO scheme}\label{sec:method}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/fig2_framework.pdf}
+\caption{CR-LEO framework: rank-based input window, two-head temporal attention predictor, temperature scaling, on-policy Learn-then-Test and Mondrian conformal calibration, and the risk-controlled decision rule with CHO fallback.}\label{fig:framework}
+\end{figure*}
+
+Fig.~\ref{fig:framework} summarises the scheme. It runs at the UE once per second and has three stages: input construction, prediction, and a calibrated decision layer that either acts or hands the epoch to CHO.
+
+\subsection{Preprocessing, segmentation and input representation}
+At each epoch the UE builds a 39-dimensional vector. For each of the four candidates in $\mathcal{C}_t$ it stores nine features: the filtered SINR of the serving node (for $c_0$) or the SINR difference to the serving node (for $c_1$--$c_3$); the filtered RSRP; the normalised Doppler shift; the elevation; the elevation rate (satellite) or range rate (gNB); the time to closest approach (satellite) or distance (gNB); the cell load; a layer flag; and a validity flag. Three global features are appended: UE speed, serving-link delay and the current relaxation state. Features of absent candidates are zero with validity zero. The window $\mathbf{X}_t\in\mathbb{R}^{W\times39}$ stacks the last $W=16$ epochs (16~s). Inputs are standardised with training statistics. Because the candidates are indexed by rank and not by cell identity, the input has the same meaning for any deployment, which is what makes the unseen-topology test of Section~\ref{sec:ablation} meaningful.
+
+Training data are segmented per user trajectory. Training, calibration and test episodes use disjoint random seeds, so they have different constellation phases, satellites, user positions, routes and cell loads. Windows are taken with a stride of 2~s for training. The last 30~s of every episode are dropped because the imminence label cannot be computed there.
+
+\subsection{Attention-enhanced two-head predictor}
+Each epoch vector is embedded with a learned positional term $\mathbf{p}_\tau$:
+\begin{equation}
+\mathbf{e}_\tau=\tanh\big(\mathbf{W}_e\mathbf{x}_\tau+\mathbf{b}_e+\mathbf{p}_\tau\big)\in\mathbb{R}^{d},\qquad \tau=1,\dots,W, \label{eq:embed}
+\end{equation}
+with $d=32$. The latest epoch acts as the query of a single attention head,
+\begin{equation}
+\begin{aligned}
+\mathbf{q}&=\mathbf{W}_q\mathbf{e}_W,\quad \mathbf{k}_\tau=\mathbf{W}_k\mathbf{e}_\tau,\quad \mathbf{v}_\tau=\mathbf{W}_v\mathbf{e}_\tau,\\
+\alpha_\tau&=\frac{\exp(\mathbf{k}_\tau^{\top}\mathbf{q}/\sqrt d)}{\sum_{\tau'}\exp(\mathbf{k}_{\tau'}^{\top}\mathbf{q}/\sqrt d)},
+\end{aligned} \label{eq:attn}
+\end{equation}
+so the model decides which past epochs matter for the present state, for example the start of a satellite pass or the last shadowing dip. The context and the latest embedding are fused:
+\begin{equation}
+\mathbf{c}=\sum_{\tau=1}^{W}\alpha_\tau\mathbf{v}_\tau,\qquad \mathbf{g}=\mathrm{ReLU}\big(\mathbf{W}_1[\mathbf{c};\mathbf{e}_W]+\mathbf{b}_1\big). \label{eq:fuse}
+\end{equation}
+Head~1 gives a distribution over the four ranks and Head~2 the imminence probability:
+\begin{equation}
+\hat p_t(k)=\operatorname{softmax}_k\!\Big(\frac{\mathbf{W}_c\mathbf{g}+\mathbf{b}_c+\log\boldsymbol{\nu}_t}{T}\Big),\qquad q_t=\sigma\Big(\frac{\mathbf{w}_z^{\top}\mathbf{g}}{T_z}+b_z\Big), \label{eq:heads}
+\end{equation}
+where $\boldsymbol\nu_t$ is the validity mask (invalid ranks receive zero probability) and $T,T_z,b_z$ are fitted after training. The training loss combines class-weighted cross-entropy and weighted binary cross-entropy,
+\begin{equation}
+\mathcal{L}=-\frac{\sum_i w_{y_i}\log\hat p_i(y_i)}{\sum_i w_{y_i}}-\lambda_z\frac{\sum_i \omega_i\big[z_i\log q_i+(1-z_i)\log(1-q_i)\big]}{\sum_i\omega_i}, \label{eq:loss}
+\end{equation}
+with $w_y\propto(\text{class frequency})^{-1/2}$, $\omega_i$ equal to the square root of the negative-to-positive ratio for positives and one otherwise, and $\lambda_z=0.5$. The network has 7{,}109 parameters and needs
+\begin{equation}
+C_{\mathrm{MAC}}=WFd+3Wd^2+2Wd+2d^2+5d\approx7.2\times10^4 \label{eq:mac}
+\end{equation}
+multiply--accumulate operations per decision ($F=39$), which is negligible for a UE or satellite terminal modem. It is trained with Adam (learning rate $2\times10^{-3}$, cosine decay, batch 256, 14 epochs).
+
+\subsection{Uncertainty estimation, calibration and risk-controlled selective prediction}
+\paragraph{Temperature scaling.} On calibration split~A (one episode, 40 users, behaviour policy CHO) the temperatures are fitted by negative log-likelihood,
+\begin{equation}
+\begin{aligned}
+T^\star&=\arg\min_{T>0}-\sum_{i\in A}\log\hat p_i(y_i;T),\\
+(T_z^\star,b_z^\star)&=\arg\min_{T_z,b_z}\sum_{i\in A}\mathrm{BCE}\big(z_i,q_i(T_z,b_z)\big).
+\end{aligned} \label{eq:ts}
+\end{equation}
+Split~A also fixes the start of each threshold grid: the largest grid value with at least 200 selections. This choice uses no data from the testing split, which keeps the fixed-sequence test valid.
+
+\paragraph{Learn-then-Test for HO and stay.} For a threshold $\lambda$ the proactive-HO rule selects epoch $t$ when $s^{\mathrm{HO}}_t=\max_{k\ge1}\hat p_t(k)\ge\lambda$ and the gate $g^{\mathrm{HO}}_t$ holds (UE connected, chosen rank valid); the stay rule selects $t$ when $s^{\mathrm{st}}_t=\hat p_t(0)\ge\lambda$ and the guard $g^{\mathrm{st}}_t$ holds (UE connected, $F_{u,s}>Q_{\mathrm{out}}+3$~dB). Each rule defines the null hypothesis $H_\lambda: R(\lambda)>\alpha$. LTT tests these hypotheses in a fixed order $\lambda_1>\lambda_2>\dots$ and returns
+\begin{equation}
+\hat\lambda=\min\big\{\lambda_j:\ p(\lambda_i)\le\delta/2\ \ \forall i\le j\big\}, \label{eq:fst}
+\end{equation}
+splitting $\delta$ between the two rules. If $p(\lambda_1)>\delta/2$, the rule is disabled and every epoch goes to CHO. With $n(\lambda)$ selected i.i.d. calibration epochs and $k(\lambda)$ errors, the exact binomial $p$-value is
+\begin{equation}
+p^{\mathrm{bin}}(\lambda)=\mathbb{P}\big(\mathrm{Bin}(n(\lambda),\alpha)\le k(\lambda)\big). \label{eq:pbin}
+\end{equation}
+
+\noindent\textbf{Proposition 1} (\cite{K26}). If the calibration epochs and the test epoch are i.i.d., every $\lambda$ that \eqref{eq:fst} returns satisfies $R(\hat\lambda)\le\alpha$ with probability at least $1-\delta/2$, because fixed-sequence testing controls the family-wise error rate of the tested nulls at $\delta/2$ and \eqref{eq:pbin} is a valid $p$-value conditional on $n(\lambda)$.
+
+\paragraph{User-clustered on-policy calibration.} Proposition~1 does not hold here for two reasons. Epochs of the same trajectory are strongly dependent, so the effective sample size is closer to the number of users than to the number of epochs, and the deployed policy changes its own data. We therefore (i) treat the user trajectory as the exchangeable unit and (ii) re-test the thresholds on episodes run by CR-LEO itself. For user $g$ with $n_g$ epochs, $S_g(\lambda)$ selections and $E_g(\lambda)$ selected errors, define
+\begin{equation}
+D_g(\lambda)=\frac{E_g(\lambda)-\alpha S_g(\lambda)}{n_g},\qquad p^{\mathrm{cl}}(\lambda)=\Phi\!\Big(\frac{\sqrt{G}\,\bar D(\lambda)}{\hat s_D(\lambda)}\Big), \label{eq:pcl}
+\end{equation}
+where $\bar D$ and $\hat s_D$ are the mean and standard deviation over the $G$ calibration users. $\mathbb{E}[D_g]\le0$ is equivalent to a selective risk not above $\alpha$, so \eqref{eq:pcl} is an asymptotically valid (central-limit) $p$-value when users are i.i.d. Calibration runs in rounds $r=1,2$: round $r$ deploys CR-LEO with the thresholds of round $r-1$ (round~0 uses the off-policy thresholds of \eqref{eq:pbin}) on four calibration episodes (160 users, disjoint from training and test), logs inputs, gates and errors, and re-runs \eqref{eq:fst} with \eqref{eq:pcl}.
+
+\noindent\textbf{Remark (scope of the guarantee).} Proposition~1 is the finite-sample result that motivates the design, but its i.i.d. condition does not hold for handover data. The procedure we deploy, \eqref{eq:fst} with \eqref{eq:pcl}, is valid only asymptotically in the number of users, and it assumes that the final policy induces the same distribution as the round in which it was tested. We therefore do not claim a finite-sample bound for CR-LEO. We claim calibrated risk control whose accuracy is measured: every experiment reports the closed-loop selective risk next to its budget (Table~\ref{tab:audit}). A finite-sample bound for dependent, policy-driven sequences is left as future work (Section~\ref{sec:discussion}).
+
+\paragraph{Mondrian conformal relaxation.} Among on-policy calibration epochs with $z=1$, let $q_{(1)}\le\dots\le q_{(n_+)}$ be the sorted imminence scores. The relaxation threshold is
+\begin{equation}
+\tau_r=q_{(\lfloor\delta_r(n_++1)\rfloor)}. \label{eq:mondrian}
+\end{equation}
+\textbf{Proposition 2} (\cite{K28}). If the positive calibration scores and the score of a new positive epoch are exchangeable, then $\mathbb{P}(q_t<\tau_r\mid z_t=1)\le\lfloor\delta_r(n_++1)\rfloor/(n_++1)\le\delta_r$. Under exchangeability, the probability of relaxing measurements before a needed HO is therefore at most $\delta_r$, regardless of how many negatives are relaxed. As for the stay rule, positives within one trajectory are dependent and the policy shifts the data, so in CR-LEO this is a target rather than a guarantee and is audited empirically. Conditioning on the positive class is what makes the rule useful: a marginal threshold would let the frequent negatives absorb the error budget.
+
+\subsection{Decision rule}
+At epoch $t$, CR-LEO applies Algorithm~\ref{alg:crleo}:
+\begin{equation}
+a_t=\begin{cases}
+\text{proactive HO to } c_{\hat k}, & s^{\mathrm{HO}}_t\ge\lambda_{\mathrm{HO}},\ g^{\mathrm{HO}}_t,\\
+\text{certified stay (block CHO, reset TTT)}, & s^{\mathrm{st}}_t\ge\lambda_{\mathrm{st}},\ g^{\mathrm{st}}_t,\\
+\text{standard CHO}, & \text{otherwise,}
+\end{cases} \label{eq:rule}
+\end{equation}
+\begin{equation}
+\kappa_t=\begin{cases}\kappa, & q_t<\tau_r\ \wedge\ F_{u,s}-\max_{n\neq s}F_{u,n}>3~\text{dB},\\ 1, & \text{otherwise.}\end{cases} \label{eq:relaxrule}
+\end{equation}
+A proactive HO to a prepared target executes at once; otherwise it needs the command. A certified stay suppresses CHO execution for the epoch and resets the TTT counters, so a short shadowing dip cannot complete a TTT window that started before the stay. CHO preparation continues during a stay, so a prepared target is available if the next epoch is not certified. Monitoring of the serving link, RLF detection and re-establishment are never changed.
+
+\begin{algorithm}[t]
+\caption{CR-LEO decision at epoch $t$ (UE side)}\label{alg:crleo}
+\begin{algorithmic}[1]
+\REQUIRE window $\mathbf{X}_t$, list $\mathcal{C}_t$, thresholds $(\lambda_{\mathrm{HO}},\lambda_{\mathrm{st}},\tau_r)$ from on-policy calibration
+\STATE $(\hat p_t,q_t)\leftarrow$ predictor \eqref{eq:embed}--\eqref{eq:heads}
+\STATE $\hat k\leftarrow\arg\max_{k\ge1}\hat p_t(k)$
+\IF{$\hat p_t(\hat k)\ge\lambda_{\mathrm{HO}}$ \AND UE connected \AND $c_{\hat k}$ valid}
+\STATE execute HO to $c_{\hat k}$ (immediately if prepared, else via command)
+\ELSIF{$\hat p_t(0)\ge\lambda_{\mathrm{st}}$ \AND $F_{u,s}>Q_{\mathrm{out}}+3$~dB}
+\STATE block CHO execution and reset TTT for this epoch
+\ELSE
+\STATE run standard CHO (prepare $\le2$ targets, execute on \eqref{eq:a3})
+\ENDIF
+\IF{$q_t<\tau_r$ \AND $F_{u,s}-\max_{n\ne s}F_{u,n}>3$~dB}
+\STATE measure neighbours every $\kappa T_m$ during the next epoch
+\ENDIF
+\end{algorithmic}
+\end{algorithm}
