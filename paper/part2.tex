@@ -1,0 +1,48 @@
+\section{Baselines and experimental set-up}\label{sec:setup}
+
+\subsection{Sandbox and software test bed}
+All experiments run in the open sandbox of Section~\ref{sec:system}, implemented in Python/NumPy. The physical layer is generated on a 0.1-s grid; HO procedures, timers and the energy model run on the same grid and decisions are taken every second. The large-scale channel does not depend on the policy, and fast fading and measurement noise use the same random streams for every scheme, so all schemes see identical channel realisations (common random numbers). This makes paired comparisons possible and removes simulator noise from the differences between schemes. The software test bed fixes the seeds of every split: training episodes 100--107 (320 users, 106.7 user-hours), calibration split~A episode 200, on-policy calibration episodes 201--204 (160 users), test episodes 300--303 (160 users, 53.3 user-hours) and OOD episodes 400--401 (80 users per condition). Each episode lasts 1200~s with 40 users, 60\% vessels at sea (5--15~m/s with heading drift and sea current) and 40\% land vehicles (15--30~m/s). All runs use a two-core CPU without a GPU; one closed-loop episode of 40 users takes 3--5~s for any scheme. The main parameters are listed in Table~\ref{tab:params}. The complete sandbox, trained models, scripts and result files are available at \url{https://github.com/iitrky/CR-LEO} and archived on Zenodo as version 1.0.0 \cite{Z1}.
+
+\begin{table*}[t]
+\centering
+\caption{Sandbox parameters}\label{tab:params}
+\footnotesize
+\begin{tabular}{p{0.30\linewidth}p{0.63\linewidth}}
+\toprule
+Parameter & Value\\
+\midrule
+LEO shell & altitude 600 km; ground speed 6.91 km/s; plane spacing 900 km; in-plane spacing 1400 km; track heading 60 deg\\
+LEO link & carrier 2 GHz; EIRP 34 dBW/MHz; SCS 15 kHz; moving beams of 50 km diameter; minimum elevation 25 deg; NLOS clutter loss 19 dB; atmospheric loss 0.5 dB\\
+Terrestrial layer & carrier 3.5 GHz; SCS 30 kHz; EIRP 29 dBm per RE; 17 coastal masts (45 m, 12 km apart); 8 inland masts (30 m); cell load 0.1 to 0.95\\
+Sea channel & two-ray, reflection coefficient -0.9; 2 dB/km beyond the radio horizon; shadowing 4 dB, decorrelation 200 m\\
+Land channel & 3GPP RMa NLOS; shadowing 8 dB, decorrelation 120 m; satellite LOS probability per TR 38.811 (rural)\\
+UE & noise figure 7 dB; antenna height 4 to 15 m (vessel) or 1.5 m (vehicle); measurement error 1 dB\\
+Measurement and filter & period 200 ms; L3 filter coefficient k = 4; relaxation factor 4\\
+HO timing & preparation 100 / 200 ms and interruption 100 / 200 ms (gNB / satellite target); T310 = 1 s; re-establishment 1 s (+1 s to a satellite); ping-pong window 5 s\\
+Energy costs (assumed) & intra-layer measurement 0.6 mJ; inter-layer gap measurement 2.0 mJ; measurement report 3 / 10 mJ; HO access 25 / 80 mJ; CHO preparation 5 mJ per target; re-establishment 150 mJ; uplink power 0.4 / 1.0 W; uplink rate 20 kb/s; uplink bandwidth 5 / 1.08 MHz (gNB / satellite)\\
+Predictor & window 16 epochs; embedding 32; 7,109 parameters; imminence weight 0.5; 14 training epochs\\
+Risk budgets & HO 0.10; stay 0.02; LTT error level 0.05; relaxation miss 0.05; two on-policy rounds\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Baselines}
+Ten reference schemes are evaluated on the same test users:
+(i) \emph{A3-Std}: event A3, 3~dB offset, 320~ms TTT, HO via command;
+(ii) \emph{A3-Robust}: 5~dB, 1.28~s;
+(iii) \emph{CHO}: Release-16 CHO with up to two prepared targets, execution at 3~dB/320~ms;
+(iv) \emph{CHO-Robust}: CHO with 5~dB/1.28~s execution, i.e.\ the best tuned heuristic in our sweep;
+(v) \emph{LEO-only} and (vi) \emph{Terrestrial-only}: CHO restricted to one layer, i.e.\ no switching;
+(vii) \emph{KF-PHO}: a local-linear-trend Kalman filter forecasts every filtered SINR 1~s ahead and A3 is applied to the forecasts;
+(viii) \emph{DNN-PHO}: a multilayer perceptron (64--32 hidden units) on the flattened window, proactive HO when the predicted target probability exceeds 0.5, CHO otherwise;
+(ix) \emph{HGB-PHO}: histogram gradient boosting on the latest epoch and its 4-s difference, same rule;
+(x) \emph{CR-LEO w/o risk control}: the CR-LEO predictor with all thresholds fixed at 0.5 and no temperature scaling.
+The ML baselines are trained on exactly the same data as CR-LEO. We also report \emph{CR-LEO+}, which wraps CR-LEO around CHO-Robust instead of CHO, with its own on-policy calibration, to show that the decision layer is independent of the fallback configuration.
+
+\subsection{Metrics}
+For each user the counts are normalised to one hour. HO/h counts completed HOs; the ping-pong ratio is the share of HOs that return to the previous node within $T_{\mathrm{pp}}$; HOF/h and RLF/h follow Section~\ref{sec:system}; outage (s/h) is the time without data (interruption, re-establishment or instantaneous SINR below $Q_{\mathrm{out}}$); SINR$<-3$~dB (s/h) is the time with poor quality; SE is the mean of $\min\{\log_2(1+\gamma),7.4\}$ over the connected time; energy is \eqref{eq:energy} with its three parts. The closed-loop selective risks are
+\begin{equation}
+\hat R_{\mathrm{st}}=\frac{\sum_{u,t}\mathbf{1}\{\text{certified stay}\}\,m_t}{\sum_{u,t}\mathbf{1}\{\text{certified stay}\}},\qquad
+\hat R_{\mathrm{rx}}=\frac{\sum_{u,t}\mathbf{1}\{\text{relaxed}\}\,z_t}{\sum_{u,t}z_t}, \label{eq:emprisk}
+\end{equation}
+and $\hat R_{\mathrm{HO}}$ is defined in the same way with \eqref{eq:eho}. Confidence intervals are 95\% normal intervals across users, and paired differences against CHO are tested with the Wilcoxon signed-rank test over the 160 test users.

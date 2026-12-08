@@ -1,0 +1,66 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm,algorithmic}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\hyphenation{hand-over hand-overs}
+
+\begin{document}
+
+\title{Calibrated Risk Control for Energy Efficient Handover in Integrated LEO Satellite and Terrestrial Networks}
+
+\author{Anitha Julian, Ramya Devi R, and G. Arul Dalton,~\IEEEmembership{Member,~IEEE}%
+\thanks{Manuscript received XX XXXX 2026. This research received no external funding. (\emph{Corresponding author: G. Arul Dalton.})}%
+\thanks{The authors are with the Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, Tamil Nadu, India (e-mail: anithajulia@saveetha.ac.in; ramyadevir@saveetha.ac.in; aruldalton@saveetha.ac.in). ORCID: A. Julian 0000-0002-8684-6220; R. Devi R 0000-0002-0734-5402; G. A. Dalton 0000-0002-5981-7176.}}
+
+\markboth{IEEE Transactions on Vehicular Technology}%
+{Julian \MakeLowercase{\textit{et al.}}: Calibrated Risk Control for Energy Efficient Handover in Integrated LEO and Terrestrial Networks}
+
+\maketitle
+
+\begin{abstract}
+Integrated LEO satellite and terrestrial networks must switch vessels and vehicles between the two layers, although LEO passes are short and Doppler and delay are large; a wrong switch causes outage or ping-pong. Learned handover predictors act on uncalibrated scores and ignore measurement energy. This paper proposes CR-LEO, a calibrated safety wrapper around conditional handover (CHO). A two-head temporal attention network (7.1~k parameters) uses signal quality, Doppler and ephemeris geometry to predict the next serving node and whether a handover will be needed within 30~s. Learn-then-Test, re-run on the policy's own trajectories with user-clustered $p$-values, certifies stay and handover decisions against a selective-error budget; a Mondrian conformal threshold targets the relaxation miss rate; other epochs run CHO. Because this control is asymptotic, every experiment audits it. On 160 test users in a 3GPP-aligned coastal sandbox, CR-LEO reduced UE radio energy by 14.3\%, handover failures by 22.5\%, handovers by 13.9\% and outage by 8.7\% against CHO, and the energy gain stayed within 6.4--20.2\% when assumed energy costs were halved or doubled. The measured stay risk was 2.0--2.5\% against a 2\% budget without distribution shift and up to 2.8\% with it. Without risk control, the same predictor raised outage by 75\%.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Non-terrestrial networks, LEO satellite handover, conditional handover, conformal risk control, Learn-then-Test, maritime and vehicular communications, UE energy efficiency.
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+\input{part1.tex}
+\input{part2.tex}
+\input{part3.tex}
+
+\section*{Acknowledgment}
+The authors used an AI assistant (Anthropic Claude) to help implement the simulation code, run the experiments, check reference metadata against Crossref and draft and edit the manuscript text. The authors reviewed, verified and take full responsibility for all content, results and references.
+
+\section*{Declarations}
+\noindent\textit{Funding:} This research received no external funding.\\
+\textit{Competing interests:} The authors declare that they have no competing interests.\\
+\textit{Author contributions:} G. Arul Dalton: Conceptualization, Methodology, Software, Writing -- original draft. Anitha Julian: Validation, Formal analysis, Supervision, Writing -- review and editing. Ramya Devi R: Investigation, Data curation, Visualization, Writing -- review and editing. All authors read and approved the final manuscript.\\
+\textit{Data and code availability:} No measured data were used. The complete simulation sandbox, trained models, scripts, and all result files that reproduce every table and figure are publicly available at \url{https://github.com/iitrky/CR-LEO}; the exact version used in this paper (v1.0.0) is archived on Zenodo, doi: \href{https://doi.org/10.5281/zenodo.24973562}{10.5281/zenodo.24973562}.\\
+\textit{Ethics approval:} Not applicable.
+
+\section*{Standards documents}
+3GPP TR 38.811 v15.4.0 (NTN channel model); 3GPP TR 38.821 v16.2.0 (NTN solutions); 3GPP TS 38.331 (RRC, L3 filtering and CHO); 3GPP TR 38.901 v17.0.0 (terrestrial channel model).
+
+\input{bib_ieee.tex}
+
+\begin{IEEEbiographynophoto}{Anitha Julian}
+received the bachelor's degree in computer science and engineering from Pondicherry University in 1990, the master's degree in computer science and engineering from Anna University in 2007, and the Ph.D. degree from the Faculty of Information and Communication Engineering in 2016. She was an Assistant Professor at Velammal Engineering College from 2005 to 2017 and a Professor at Loyola-ICAM College of Engineering and Technology from 2017 to 2019. Since 2019 she has been a Professor with the Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India. She has authored or co-authored more than 90 publications. Her research interests include artificial intelligence, ad hoc networks and game theory.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Ramya Devi R}
+received the M.E. and Ph.D. degrees; her doctoral research addressed security in the healthcare domain. She is an Associate Professor with the Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India, which she joined in 2021 after 20 years (2002--2021) at Velammal Engineering College. She has 25 years of teaching and research experience and has authored or co-authored more than 70 papers in journals and conferences. Her research interests include artificial intelligence, machine learning, data science, semantic web mining and data security.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{G. Arul Dalton}
+(Member, IEEE) received the B.E. degree in computer science and engineering from St. Xavier's Catholic College of Engineering, Manonmaniam Sundaranar University, Tirunelveli, India, in 2002, the master's degree in software engineering from SRM Engineering College, Anna University, Chennai, India, in 2004, and the Ph.D. degree from the Faculty of Information and Communication Engineering, Manonmaniam Sundaranar University, in 2013. He is an Associate Professor with the Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India, with nearly 23 years of teaching experience. He has published 20 journal articles, three conference papers, a book chapter and one patent. His research interests include data mining, wireless networks and ad hoc networks. He is a Life Member of ISTE.
+\end{IEEEbiographynophoto}
+
+\end{document}

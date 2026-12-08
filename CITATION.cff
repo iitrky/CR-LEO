@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "CR-LEO: Calibrated risk control for energy-efficient LEO-terrestrial handover"
+version: 1.0.0
+date-released: 2026-12-08
+doi: 10.5281/zenodo.24973562
+license: MIT
+repository-code: "https://github.com/iitrky/CR-LEO"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24973562
+    description: "Zenodo archive of version 1.0.0"
+authors:
+  - family-names: Julian
+    given-names: Anitha
+    orcid: "https://orcid.org/0000-0002-8684-6220"
+    affiliation: "Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India"
+  - family-names: "Devi R"
+    given-names: Ramya
+    orcid: "https://orcid.org/0000-0002-0734-5402"
+    affiliation: "Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India"
+  - family-names: Dalton
+    given-names: "G. Arul"
+    orcid: "https://orcid.org/0000-0002-5981-7176"
+    affiliation: "Department of Computer Science and Engineering, Saveetha Engineering College, Chennai, India"
+preferred-citation:
+  type: article
+  title: "Calibrated Risk Control for Energy Efficient Handover in Integrated LEO Satellite and Terrestrial Networks"
+  authors:
+    - family-names: Julian
+      given-names: Anitha
+    - family-names: "Devi R"
+      given-names: Ramya
+    - family-names: Dalton
+      given-names: "G. Arul"
+  journal: "IEEE Transactions on Vehicular Technology"
+  year: 2026
+  notes: "Submitted"

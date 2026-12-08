@@ -1,0 +1,218 @@
+[
+ {
+  "meas": 0.5,
+  "sig": 0.5,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -14.258225470241097,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.012572806933443,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -16.998009165310258
+ },
+ {
+  "meas": 0.5,
+  "sig": 0.5,
+  "ul": 1,
+  "CR-LEO vs CHO": -10.733352356155192,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -6.945040807637668,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -10.704483431723315
+ },
+ {
+  "meas": 0.5,
+  "sig": 0.5,
+  "ul": 2,
+  "CR-LEO vs CHO": -6.384504568592094,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -4.659299041887454,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -2.939782525722461
+ },
+ {
+  "meas": 0.5,
+  "sig": 1,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -13.575862214925504,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -8.12198225215249,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -23.677028809976225
+ },
+ {
+  "meas": 0.5,
+  "sig": 1,
+  "ul": 1,
+  "CR-LEO vs CHO": -10.785580323037946,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -6.446662272789194,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -17.586043321649573
+ },
+ {
+  "meas": 0.5,
+  "sig": 1,
+  "ul": 2,
+  "CR-LEO vs CHO": -7.040554395698351,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -4.477053226948918,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -9.410919996958691
+ },
+ {
+  "meas": 0.5,
+  "sig": 2,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -12.81828188937675,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -6.903373428565381,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -31.0922784403396
+ },
+ {
+  "meas": 0.5,
+  "sig": 2,
+  "ul": 1,
+  "CR-LEO vs CHO": -10.84835536256319,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -5.715684267451484,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -25.857286103417813
+ },
+ {
+  "meas": 0.5,
+  "sig": 2,
+  "ul": 2,
+  "CR-LEO vs CHO": -7.918574205264381,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -4.1866649723864855,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -18.071522675922928
+ },
+ {
+  "meas": 1,
+  "sig": 0.5,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -17.613265753108585,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -11.329687765816523,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -16.42988941837629
+ },
+ {
+  "meas": 1,
+  "sig": 0.5,
+  "ul": 1,
+  "CR-LEO vs CHO": -14.757199984928526,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.569221375944181,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -12.114011441482472
+ },
+ {
+  "meas": 1,
+  "sig": 0.5,
+  "ul": 2,
+  "CR-LEO vs CHO": -10.697490129732337,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -7.2424542451204665,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -5.979274436534294
+ },
+ {
+  "meas": 1,
+  "sig": 1,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -16.631143025124892,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -10.529713209731081,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -21.234762436133785
+ },
+ {
+  "meas": 1,
+  "sig": 1,
+  "ul": 1,
+  "CR-LEO vs CHO": -14.258225470241097,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.012572806933443,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -16.998009165310258
+ },
+ {
+  "meas": 1,
+  "sig": 1,
+  "ul": 2,
+  "CR-LEO vs CHO": -10.733352356155192,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -6.945040807637668,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -10.704483431723315
+ },
+ {
+  "meas": 1,
+  "sig": 2,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -15.343314495777074,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.292173454304612,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -27.535250527744726
+ },
+ {
+  "meas": 1,
+  "sig": 2,
+  "ul": 1,
+  "CR-LEO vs CHO": -13.575862214925504,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -8.12198225215249,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -23.677028809976225
+ },
+ {
+  "meas": 1,
+  "sig": 2,
+  "ul": 2,
+  "CR-LEO vs CHO": -10.785580323037946,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -6.446662272789194,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -17.586043321649573
+ },
+ {
+  "meas": 2,
+  "sig": 0.5,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -20.216583497188726,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -13.027655697469754,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -15.989061263344013
+ },
+ {
+  "meas": 2,
+  "sig": 0.5,
+  "ul": 1,
+  "CR-LEO vs CHO": -18.245661630754334,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -11.791247734575505,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -13.33599717613143
+ },
+ {
+  "meas": 2,
+  "sig": 0.5,
+  "ul": 2,
+  "CR-LEO vs CHO": -15.069198298717643,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.883858857012738,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -9.060149952507041
+ },
+ {
+  "meas": 2,
+  "sig": 1,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -19.353074739394412,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -12.456930576646254,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -19.05896167979614
+ },
+ {
+  "meas": 2,
+  "sig": 1,
+  "ul": 1,
+  "CR-LEO vs CHO": -17.613265753108585,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -11.329687765816523,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -16.42988941837629
+ },
+ {
+  "meas": 2,
+  "sig": 1,
+  "ul": 2,
+  "CR-LEO vs CHO": -14.757199984928526,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.569221375944181,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -12.114011441482472
+ },
+ {
+  "meas": 2,
+  "sig": 2,
+  "ul": 0.5,
+  "CR-LEO vs CHO": -18.035677017898088,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -11.480620818733977,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -23.742504003310163
+ },
+ {
+  "meas": 2,
+  "sig": 2,
+  "ul": 1,
+  "CR-LEO vs CHO": -16.631143025124892,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -10.529713209731081,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -21.234762436133785
+ },
+ {
+  "meas": 2,
+  "sig": 2,
+  "ul": 2,
+  "CR-LEO vs CHO": -14.258225470241097,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO-Robust": -9.012572806933443,
+  "CR-LEO+ (CHO-Robust fallback) vs CHO": -16.998009165310258
+ }
+]
